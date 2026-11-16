@@ -17,7 +17,7 @@
 
 适配 DSH **0.2.2-rc.1 及之后的版本**：`peerDependencies` 与 `package.json` 的 `engines.dsh` 都只声明
 下限（`>=0.2.2-rc.1`），不设上限。**DSH `0.2.1-rc.1` 起 `engines.dsh` 单独裁决**（声明了就忽略
-`peerDependencies`），所以两者逐字一致，当前实测于 **0.2.2-rc.1**。详见[兼容性变更](CHANGELOG.md)与
+`peerDependencies`），所以两者逐字一致，当前实测于 **0.2.2-rc.3**。详见[兼容性变更](CHANGELOG.md)与
 [AGENTS.md](./AGENTS.md)（版本策略是硬性规则，有 `pnpm test` 守卫）。
 
 一个 [DSH](https://www.deepseek.com) 插件：让当前 agent 能通过提示词驱动其它真实的 DSH 会话——
@@ -162,8 +162,10 @@
 | D. **子代理**循环（主会话正常） | 取消该子代理 + `steer` 主会话重派，**不转移** | 坏掉的是子任务不是主任务；主会话最清楚怎么重派 |
 | E. **子代理会话自己**就是监控目标且循环 | **只取消，不转移** | 它的身份是子代理，另建顶层会话会打乱执行树；父会话收到通知 |
 
-判定「谁是子代理」优先用宿主能力（`agents.isOwnedBy` / `roots()`），拿不到时回落到会话 header 的
-`origin === 'subagent'` / `parentSession`，再拿不到就按顶层处理——**只会少转移，不会乱转移**。
+判定「谁是子代理」优先用宿主能力（`agents.isOwnedBy` / `roots()`）；**DSH `0.2.2-rc.2` 起这两个 API 被移除**
+（运行时归属改由 `dsh-subagent` 的 activation 持有），届时直接回落到会话 header 的
+`origin === 'subagent'` / `parentSession`（fork 没有 subagent 分类，不会被误判成子代理），
+再拿不到就按顶层处理——**只会少转移，不会乱转移**。
 转移链受 `loopMaxTransfers` 限制：转移过去又循环，最多再转移一次……直到预算用尽，之后只中断，
 不会 A→B→C 无限接力。
 
@@ -211,7 +213,7 @@
 - [Node.js](https://nodejs.org) ≥ 20
 - [pnpm](https://pnpm.io)
 - DSH `0.2.2-rc.1` 或更高（`peerDependencies` 与 `engines.dsh` 都是 `>=0.2.2-rc.1`；构建与实测基于
-  `0.2.2-rc.1`）。
+  `0.2.2-rc.3`）。
 
 ## 构建
 

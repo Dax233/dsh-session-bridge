@@ -833,30 +833,52 @@ export function cancelLiveSession(ctx: Context, sessionId: string, keepInbox: bo
 /**
  * 目标会话是否是**顶层**会话（而不是某个 agent 派生的子代理）。
  *
- * 判据是 dsh-agent 的 `AgentRegistry.roots()`：它返回"创建时没有 owner"的 agent
- * （`entry.owner === undefined`），其注释明确"durable session lineage 不影响该运行时
- * 关系"。桥创建的会话与 UI 主会话都是顶层。
+ * 判据分两级：
+ * 1. dsh-agent `AgentRegistry.roots()`（0.2.2-rc.1 及更早）：返回"创建时没有 owner"的
+ *    agent（`entry.owner === undefined`），其注释明确"durable session lineage 不影响
+ *    该运行时关系"。桥创建的会话与 UI 主会话都是顶层。
+ * 2. **0.2.2-rc.2/rc.3 移除了 `roots()`/`isOwnedBy()`**（运行时归属改由 dsh-subagent
+ *    的 activation 持有，AgentRegistry 不再暴露）。回落到 Session header 的 `origin`：
+ *    由 subagent 创建的子会话持久带 `origin: 'subagent'`（dsh-subagent 创建时写入
+ *    meta），桥创建的会话 / UI 主会话都没有该值。这是持久化分类，不是运行时归属，
+ *    但对"这个会话该不该被提升成新顶层会话"的判定足够。
  *
- * 返回 undefined 表示**无法判定**（宿主没有 roots API，例如旧 harness 或测试桩）——
- * 调用方应按顶层处理，保持旧行为，而不是改判成子代理。
+ * 返回 undefined 表示**无法判定**（宿主没有 roots API 且拿不到 agent，例如旧 harness
+ * 或测试桩）——调用方应按顶层处理，保持旧行为，而不是改判成子代理。
  */
 export function isRootAgent(ctx: Context, sessionId: string): boolean | undefined {
-  const agents = ctx.agents as unknown as { roots?: () => LiveAgentLike[] }
-  if (typeof agents.roots !== 'function') return undefined
-  try {
-    return agents.roots().some((agent) => agent.id === sessionId)
-  } catch {
-    return undefined
+  const agents = ctx.agents as unknown as {
+    roots?: () => LiveAgentLike[]
+    get?: (id: string) => LiveAgentLike | undefined
   }
+  if (typeof agents.roots === 'function') {
+    try {
+      return agents.roots().some((agent) => agent.id === sessionId)
+    } catch {
+      return undefined
+    }
+  }
+  let agent: LiveAgentLike | undefined
+  if (typeof agents.get === 'function') {
+    try {
+      agent = agents.get(sessionId)
+    } catch {
+      agent = undefined
+    }
+  }
+  if (agent === undefined) return undefined
+  const origin = (agent.session?.header as { origin?: 'subagent' } | undefined)?.origin
+  return origin !== 'subagent'
 }
 
 /**
  * 收集某个会话**直接派生**的子代理快照（循环转移时的交接清单用）。
  *
  * 归属判定优先用 `AgentRegistry.isOwnedBy(id, owner)`（`store.get(id)?.owner === owner`，
- * 精确到运行时父子关系，且"运行时归属与持久化谱系无关"）；宿主没有该方法时回落到
- * session header 的 `parentSession`（持久化信息，重启后仍可读，但会把 fork 出来的
- * 会话也算进来，故仅作兜底）。
+ * 精确到运行时父子关系，且"运行时归属与持久化谱系无关"）；**0.2.2-rc.2/rc.3 起该 API
+ * 被移除**，回落到 session header：`parentSession === owner.id` 且 `origin === 'subagent'`。
+ * 加 origin 条件是必要的——普通 fork 也会写 `parentSession`，但没有 subagent 分类，
+ * 不能把用户的 fork 误当成本次运行的子代理（`loopDescendants: stop` 会去取消它）。
  *
  * 只读；任何一步异常都不抛出——宁可少列一个子代理，也不能让转移流程失败。
  */
@@ -880,8 +902,8 @@ export function collectDescendants(ctx: Context, owner: LiveAgentLike): BridgeDe
       if (byOwner) owned.push(candidate)
       continue
     }
-    const lineage = candidate.session?.header as { parentSession?: string } | undefined
-    if (lineage?.parentSession === owner.id) owned.push(candidate)
+    const lineage = candidate.session?.header as { parentSession?: string; origin?: 'subagent' } | undefined
+    if (lineage?.parentSession === owner.id && lineage.origin === 'subagent') owned.push(candidate)
   }
   return owned.map((child) => {
     const header = child.session.header as { origin?: 'subagent'; delegationDepth?: number }

@@ -124,6 +124,12 @@ function harness(options = {}) {
     clearInterval: () => {},
     effect: () => {},
   }
+  // dsh 0.2.2-rc.2/rc.3 removed AgentRegistry.roots()/isOwnedBy(); this flag models that
+  // host so the durable-header fallbacks in core.ts are exercised.
+  if (options.omitOwnershipApis === true) {
+    delete ctx.agents.roots
+    delete ctx.agents.isOwnedBy
+  }
   const registry = { record() {}, touch() {}, all: async () => [], load: async () => {}, persist: async () => {} }
   const timersCreated = []
   const timersDisposed = []
@@ -287,6 +293,77 @@ await test('a subagent session that loops is only cancelled, never transferred',
   const steer = h.steers.find((item) => item.id === 'main')
   assert.ok(steer !== undefined, 'parent session notified')
   assert.equal(h.monitor.list()[0].lastAction, 'loop-cancel')
+})
+
+// --- dsh 0.2.2-rc.2/rc.3: AgentRegistry.roots()/isOwnedBy() were removed ---------
+// Runtime ownership moved into dsh-subagent activations, so AgentRegistry no longer
+// exposes roots()/isOwnedBy(). The monitor must fall back to durable Session header
+// facts (origin === 'subagent', parentSession); otherwise every subagent loop would
+// be transferred into a new top-level session, splitting the execution tree.
+await test('no roots() (0.2.2-rc.3): a top-level session still transfers', async () => {
+  const h = harness({ omitOwnershipApis: true })
+  h.addAgent('main', { events: [turnStart(0), userMsg(1, 'task'), assistantReasoning(2, LOOP_TEXT)] })
+  h.monitor.start(baseConfig('main'))
+  await h.monitor.tickNow()
+  assert.equal(h.created.length, 1, 'root fallback keeps the transfer behavior')
+})
+
+await test('no roots() (0.2.2-rc.3): a subagent session that loops is still only cancelled', async () => {
+  const h = harness({ omitOwnershipApis: true })
+  h.addAgent('main', { root: false, status: 'running', events: [] })
+  h.addAgent('sub-1', {
+    root: false,
+    status: 'running',
+    header: { origin: 'subagent', parentSession: 'main', delegationDepth: 1 },
+    events: [assistantReasoning(2, LOOP_TEXT)],
+  })
+  h.monitor.start(baseConfig('sub-1'))
+  await h.monitor.tickNow()
+
+  assert.equal(h.created.length, 0, 'origin fallback keeps the subagent un-transferred')
+  const stop = h.cancels.find((item) => item.id === 'sub-1')
+  assert.ok(stop !== undefined)
+  assert.ok(String(stop.cause.reason).includes('subagent session'))
+  const steer = h.steers.find((item) => item.id === 'main')
+  assert.ok(steer !== undefined, 'parent session notified')
+})
+
+await test('no isOwnedBy() (0.2.2-rc.3): descendants are found via header parentSession + origin', async () => {
+  const h = harness({ omitOwnershipApis: true })
+  h.addAgent('main', { events: [turnStart(0), userMsg(1, '任务'), assistantReasoning(2, LOOP_TEXT)] })
+  h.addAgent('sub-1', {
+    root: false,
+    status: 'running',
+    header: { origin: 'subagent', parentSession: 'main' },
+    events: [userMsg(1, '子任务：抓取数据')],
+  })
+  h.monitor.start(baseConfig('main'))
+  await h.monitor.tickNow()
+
+  assert.equal(h.created.length, 1)
+  const newId = h.created[0].sessionId
+  const text = JSON.stringify(h.followups.find((item) => item.id === newId).message)
+  assert.ok(text.includes('sub-1'), 'descendant listed via the header fallback')
+  assert.ok(text.includes('子任务：抓取数据'), 'descendant task carried into the handoff')
+  assert.equal(h.monitor.list()[0].loop.transfers[0].descendants.length, 1)
+})
+
+await test('no isOwnedBy() (0.2.2-rc.3): a user fork is NOT counted as a descendant', async () => {
+  const h = harness({ omitOwnershipApis: true })
+  h.addAgent('main', { events: [turnStart(0), userMsg(1, '任务'), assistantReasoning(2, LOOP_TEXT)] })
+  // A fork carries parentSession but no subagent classification; loopDescendants: 'stop'
+  // must not cancel a session the user forked on purpose.
+  h.addAgent('fork-1', {
+    root: false,
+    status: 'running',
+    header: { parentSession: 'main' },
+    events: [userMsg(1, 'forked work')],
+  })
+  h.monitor.start(baseConfig('main', { loopDescendants: 'stop' }))
+  await h.monitor.tickNow()
+
+  assert.equal(h.cancels.filter((item) => item.id === 'fork-1').length, 0, 'fork left alone')
+  assert.equal(h.monitor.list()[0].loop.transfers[0].descendants.length, 0)
 })
 
 // --- transfer guards ----------------------------------------------------------

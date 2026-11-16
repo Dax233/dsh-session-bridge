@@ -1,3 +1,28 @@
+# 0.9.1 (fork)
+
+- **重建并重新实测于 DSH 0.2.2-rc.3**（本机 rc.1 → nightly rc.3）。src/ 对 rc.3 类型全绿，
+  `typecheck` / `check:compat --strict` / `test` / `build` / `smoke` 全绿，bundle 内联版本
+  刷新为 0.2.2-rc.3（strict provenance 由红转绿）。devDependencies 的构建下限抬到
+  `>=0.2.2-rc.3`——**只动构建目标**；peer 与 `engines.dsh` 仍是运行时承诺
+  `>=0.2.2-rc.1`，下限不变：rc.3 没有需要放弃旧版本的破坏点（见下条，插件靠回落继续工作）。
+- **适配 0.2.2-rc.2/rc.3 移除 `AgentRegistry.roots()` / `isOwnedBy()`。** 运行时归属改由
+  `dsh-subagent` 的 activation 持有，AgentRegistry 不再暴露这两个方法。旧代码只是
+  "判定不出"（按顶层处理），会让 watchdog 把子代理循环误判成可转移的主任务。现在：
+  - `isRootAgent` 在拿不到 `roots()` 时回落到 Session header 的 `origin === 'subagent'`
+    （dsh-subagent 创建子会话时持久写入 `origin: 'subagent'`；桥创建的会话 / UI 主会话
+    都没有该值）；
+  - `collectDescendants` 在拿不到 `isOwnedBy()` 时用 `parentSession === owner.id` **且
+    `origin === 'subagent'`** 判定——普通 fork 也写 `parentSession` 但没有 subagent
+    分类，`loopDescendants: 'stop'` 不能去取消用户主动 fork 出来的会话。
+- **新增 4 条回归测试**（无 `roots()`/`isOwnedBy()` 的宿主形状：顶层仍转移、子代理只取消不转移、
+  header 回落能列出运行中的子代理、fork 不被误判为子代理）。
+- 其余契约核对结论（无代码改动）：session 格式仍 **v4**（无 v5、无迁移）；`Session.append`
+  只是**新增**数组重载（插件从不 append 事件）；`LlmError` 构造 code 收窄为内置码、
+  `HarnessError` 迁到 `@deepseek-ai/dsh-error`（插件不构造 LLM/附件错误）；session-query 的
+  `searchSessions/searchEvents/listSessions/filterEvents/filterSessions/readTitleSnapshots`
+  未变（仅新增 `inspectSession`）；bundle patch 的 `session-query-sqlite` 行仍存在，覆盖继续生效；
+  `installModelSelection` 实现与 0.2.2-rc.1 逐字节相同。
+
 # 0.9.0 (fork)
 
 > 0.8.1 与本节一起交付（0.8.1 的改动：`session_bridge_resume` 改为总是解析模型路由并传
