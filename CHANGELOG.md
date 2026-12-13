@@ -1,3 +1,38 @@
+# 0.9.2 (fork)
+
+- **重建并重新实测于 DSH 0.3.0-rc.1**（本机仍运行 0.2.2-rc.5；按 nightly/npm next 的 0.3.0-rc.1
+  包做类型与构建验证）。`check:compat --strict`（src/ 对 0.3.0-rc.1 类型 + 产物内联版本）、
+  `test`（全绿）、`build`、`smoke` 均通过；bundle 内联版本刷新为 0.3.0-rc.1，
+  cordis 内联从 4.1.0 升到 4.2.0。devDependencies 的构建下限抬到 `>=0.3.0-rc.1`
+  ——**只动构建目标**；peer 与 `engines.dsh` 仍是运行时承诺 `>=0.2.2-rc.1`，下限不变：
+  0.3.0 没有需要放弃旧版本的破坏点（见下）。
+- **唯一代码改动：`SessionOrigin` 扩值（类型层）。** 0.3.0 的 `SessionHeader.origin` 从
+  `'subagent'` 扩为 `'subagent' | 'side' | 'rewind'`（侧聊 / 回退子会话）。桥只把
+  `'subagent'` 当子代理（`isRootAgent` / `collectDescendants` 判据不变），新增取值按普通
+  会话透传；改动仅把 `BridgeFindItem` / `BridgeDescendantInfo` / persistence 快照的类型
+  放宽到三值。旧 harness 不会产生 side/rewind，因此运行时仍兼容，下限不抬。
+- **0.3.0 对桥的其余触点核对（均无改动）：** `ctx.agents.create({sessionId, meta,
+  agentOptions, setup})` / `resume({resumeSessionId, agentOptions, setup})` 签名不变
+  （新增的 `parentSource` 只用于带 seed 的 fork，桥不 fork）；Session 拆分后
+  `Session.create` 的值导出被移除，但桥从不调用它，只消费 `snapshotEvents()/header`
+  （deprecated 同步读仍保留）；session 格式仍是 **v4**，事件词汇仅新增
+  `action-cards/decision`、`workspace-root/change`；`ctx.tools.register(defineTool(...))`
+  与 `tools/pre-execute` waterfall 原样保留（新增 Native/PTC 根注册表只是路由层）；
+  Cordis 4.2.0 的 `ctx.emit` 聚合抛错 / `Context.root` 符号化 / `Service.metadata`
+  不影响本插件（只用 `ctx.effect`、`ctx.get`、`inject` 与 Context 类型）；
+  `agentDefaultModel.currentSelection()`、`ctx.sessionQuery` 六个只读方法、
+  `ctx.sessionPersistence.open/read/close/list`、`ctx.workspaceRegistry`、
+  `ctx.agentPresets.mount/composeFrom`、`ctx.setInterval` 均仍在。
+- **bundle patch 行核对：** 0.3.0 的 `dsh-base` 仍插入 `session-query-sqlite` 行
+  （`:memory:` + `openAt: never`），本 bundle 对该 id 的覆盖（durable path +
+  `first-search`）继续生效；`dsh-experimental-session-search` 的 patch 与 0.2.2 逐字相同
+  （isolate `sessionQuery` 的 optional 组）。同名 bundle 行的新加载规则
+  （2026-11-23）不影响本插件自己的行（bundle 自身包名不参与绑定）。
+- **测试迁移：** `scripts/test-v4.mjs` 不再 `import { Session } from
+  '@deepseek-ai/dsh-session'`（0.3.0 移除了该值导出）。V3→V4 迁移断言保留；恢复态
+  Session 的日志改用结构等价对象模拟（restore 在末尾追加 `session/end-seed`），
+  继续验证桥对恢复日志的折叠/状态计算。
+
 # 0.9.1 (fork)
 
 - **重建并重新实测于 DSH 0.2.2-rc.3**（本机 rc.1 → nightly rc.3）。src/ 对 rc.3 类型全绿，

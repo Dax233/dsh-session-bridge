@@ -94,7 +94,8 @@ export interface BridgeDescendantInfo {
   id: string
   status: 'running' | 'idle'
   running: boolean
-  origin?: 'subagent'
+  /** SessionHeader.origin；0.3.0 起还有 side/rewind，清单只把 'subagent' 当子代理。 */
+  origin?: 'subagent' | 'side' | 'rewind'
   delegationDepth?: number
   /** 该子代理的首条用户指令（它领到的任务）。 */
   task?: string

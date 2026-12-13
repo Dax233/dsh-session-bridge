@@ -69,6 +69,9 @@ export interface BridgeWaitResult {
   waitedMs: number
 }
 
+/** `SessionHeader.origin` 的已知取值（0.3.0 新增 side/rewind；未来新增按未知透传）。 */
+export type BridgeSessionOrigin = 'subagent' | 'side' | 'rewind'
+
 export interface BridgeFindItem {
   sessionId: string
   title?: string
@@ -77,7 +80,8 @@ export interface BridgeFindItem {
   live: boolean
   running?: boolean
   parentSession?: string
-  origin?: 'subagent'
+  /** dsh 0.3.0 起 SessionOrigin 扩为 subagent/side/rewind（side=侧聊、rewind=回退子会话）；桥只按 'subagent' 判子代理，其余按普通会话透传。 */
+  origin?: BridgeSessionOrigin
   createdAt?: number
   updatedAt?: number
   agentPreset?: string

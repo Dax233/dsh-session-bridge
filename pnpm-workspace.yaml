@@ -5,12 +5,12 @@
 # else (a new harness release would be blocked at install time). Cordis and
 # schemastery are versioned independently of DSH, so they stay pinned.
 minimumReleaseAgeExclude:
-  - '@deepseek-ai/cordis-plugin-group@1.0.5'
-  - '@deepseek-ai/cordis-plugin-include@1.0.10'
-  - '@deepseek-ai/cordis-plugin-loader@1.0.6'
+  - '@deepseek-ai/cordis-plugin-group@1.0.5 || 1.2.0'
+  - '@deepseek-ai/cordis-plugin-include@1.0.10 || 1.2.0'
+  - '@deepseek-ai/cordis-plugin-loader@1.0.6 || 1.2.0'
   - '@deepseek-ai/cordis'
-  - '@deepseek-ai/cosmokit@1.8.5 || 1.8.6'
-  - '@deepseek-ai/schemastery@3.18.4 || 3.18.5'
+  - '@deepseek-ai/cosmokit@1.8.5 || 1.8.6 || 1.10.0'
+  - '@deepseek-ai/schemastery@3.18.4 || 3.18.5 || 3.20.0'
   - '@deepseek-ai/dsh-agent'
   - '@deepseek-ai/dsh-agent-preset-registry'
   - '@deepseek-ai/dsh-app-boot'
@@ -51,4 +51,9 @@ minimumReleaseAgeExclude:
   - '@deepseek-ai/dsh-util-values'
   - '@deepseek-ai/dsh-workspace'
   - '@deepseek-ai/dsh-working-directory'
-
+  - '@deepseek-ai/dsh-error@0.3.0-rc.1'
+  - '@deepseek-ai/dsh-native-command@0.3.0-rc.1'
+  - '@deepseek-ai/dsh-official-bundles@0.3.0-rc.1'
+  - '@deepseek-ai/dsh-session-data@0.3.0-rc.1'
+  - '@deepseek-ai/dsh-session-store@0.3.0-rc.1'
+  - '@deepseek-ai/dsh-util-time@0.3.0-rc.1'

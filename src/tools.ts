@@ -683,7 +683,7 @@ function registerFind(env: BridgeEnv): void {
         try {
           // dsh >= 0.1.5-alpha.1：list() 返回 { header: SessionHeader, revision, ... } 快照，
           // 不再平铺 id/cwd；旧版直接返回 header 平铺字段。两者都按新形状读，向下兼容。
-          const persistence = env.ctx.sessionPersistence as unknown as { list(): Promise<readonly { header: { id: string; cwd?: string; parentSession?: string; origin?: 'subagent'; createdAt: number; agentPreset?: string } }[]> }
+          const persistence = env.ctx.sessionPersistence as unknown as { list(): Promise<readonly { header: { id: string; cwd?: string; parentSession?: string; origin?: 'subagent' | 'side' | 'rewind'; createdAt: number; agentPreset?: string } }[]> }
           for (const rec of await persistence.list()) {
             const header = rec.header
             if (items.some((item) => item.sessionId === header.id)) continue
