@@ -285,7 +285,7 @@ A single watchdog can still opt out on its own:
 - [Node.js](https://nodejs.org) ≥ 20
 - [pnpm](https://pnpm.io)
 - DSH `0.2.2-rc.1` or later (`peerDependencies` and `engines.dsh` both `>=0.2.2-rc.1`;
-  built and tested against `0.3.0-rc.1`).
+  built and verified end-to-end on `0.3.0-rc.1`).
 
 ## Build
 

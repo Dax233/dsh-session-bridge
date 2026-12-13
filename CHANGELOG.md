@@ -1,7 +1,7 @@
 # 0.9.2 (fork)
 
-- **重建并重新实测于 DSH 0.3.0-rc.1**（本机仍运行 0.2.2-rc.5；按 nightly/npm next 的 0.3.0-rc.1
-  包做类型与构建验证）。`check:compat --strict`（src/ 对 0.3.0-rc.1 类型 + 产物内联版本）、
+- **重建并在 DSH 0.3.0-rc.1 宿主上端到端实测**（2026-12-13 完成升级后重启即加载：16 个工具
+  注册、Session 读写与桥接冒烟全绿；此前按 nightly/npm next 的 0.3.0-rc.1 包做类型与构建验证）。`check:compat --strict`（src/ 对 0.3.0-rc.1 类型 + 产物内联版本）、
   `test`（全绿）、`build`、`smoke` 均通过；bundle 内联版本刷新为 0.3.0-rc.1，
   cordis 内联从 4.1.0 升到 4.2.0。devDependencies 的构建下限抬到 `>=0.3.0-rc.1`
   ——**只动构建目标**；peer 与 `engines.dsh` 仍是运行时承诺 `>=0.2.2-rc.1`，下限不变：

@@ -212,8 +212,8 @@
 
 - [Node.js](https://nodejs.org) ≥ 20
 - [pnpm](https://pnpm.io)
-- DSH `0.2.2-rc.1` 或更高（`peerDependencies` 与 `engines.dsh` 都是 `>=0.2.2-rc.1`；构建与实测基于
-  `0.3.0-rc.1`）。
+- DSH `0.2.2-rc.1` 或更高（`peerDependencies` 与 `engines.dsh` 都是 `>=0.2.2-rc.1`；构建基于
+  `0.3.0-rc.1`，并已在该版本宿主端到端实测）。
 
 ## 构建
 
