@@ -20,7 +20,7 @@ export { Config }
 export const name = 'dsh-session-bridge'
 
 /** Services required before mounting. */
-export const inject = ['sessions', 'agents', 'sessionPersistence', 'workspaceRegistry', 'agentPresets', 'tools', 'timer']
+export const inject = ['sessions', 'agents', 'sessionPersistence', 'workspaceRegistry', 'agentPresets', 'tools', 'std:timer']
 
 /** Host plugin body. */
 export function apply(ctx: Context, config?: unknown): void {
